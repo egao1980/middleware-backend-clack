@@ -46,6 +46,21 @@
 ;;;;   RESPONDER, and returns RESPONDER's value (the writer) unchanged. Nothing
 ;;;;   runs before the server calls it. Body chunks written through the writer
 ;;;;   are not passed to FUNCTION.
+;;;;
+;;;; MAP-RESPONSE-ERRORS on FUNCTION: the error path of a Clack streaming
+;;;; response (0.2.0, middleware-protocol 0.4.0 M2).
+;;;;   The result is a new streaming function. When the server calls it with
+;;;;   RESPONDER, it calls RESPONSE with a responder of its own, inside a
+;;;;   HANDLER-BIND on CONDITION. Until that responder is called (the head is
+;;;;   not sent), each condition goes to FUNCTION before unwinding; when
+;;;;   FUNCTION handles it, the stack unwinds to this streaming function and
+;;;;   the replacement goes to RESPONDER instead:
+;;;;     - a FUNCTION (a streaming response) is called with RESPONDER;
+;;;;     - a (status headers) list is sent as (status headers ()), with no body;
+;;;;     - anything else (a (status headers body) list) is given to RESPONDER.
+;;;;   Conditions the replacement signals are not passed to FUNCTION. Once the
+;;;;   head is sent (the responder was called, also when the server's responder
+;;;;   then signals), FUNCTION is not called: conditions go on to the server.
 
 (in-package #:middleware-backend-clack)
 
@@ -83,3 +98,37 @@
              (lambda (head)
                ;; RESPONDER's value (the writer) goes back to the app unchanged.
                (funcall responder (funcall transform head))))))
+
+(defun %send-replacement (replacement responder)
+  "Give REPLACEMENT, an error-handler response, to the server's RESPONDER (file
+header)."
+  (typecase replacement
+    (function (funcall replacement responder))
+    (t (funcall responder
+                (if (and (consp replacement) (consp (cdr replacement)) (null (cddr replacement)))
+                    (list (first replacement) (second replacement) '())
+                    replacement)))))
+
+(defmethod map-response-errors ((response function) function)
+  "A Clack streaming response whose conditions before its head go to FUNCTION (file
+header)."
+  (lambda (responder)
+    (let ((head-sent nil))
+      (multiple-value-bind (replacement replaced-p)
+          (block produced
+            (handler-bind
+                ((condition
+                   (lambda (condition)
+                     (unless head-sent
+                       (multiple-value-bind (replacement handled-p) (funcall function condition)
+                         (when handled-p
+                           (return-from produced (values replacement t))))))))
+              (values (funcall response
+                               (lambda (head)
+                                 (setf head-sent t)
+                                 (funcall responder head)))
+                      nil)))
+        ;; Outside the HANDLER-BIND: the replacement's conditions are its own.
+        (if replaced-p
+            (%send-replacement replacement responder)
+            replacement)))))
