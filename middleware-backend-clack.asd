@@ -1,9 +1,9 @@
 (defsystem "middleware-backend-clack"
-  :version "0.1.0"
+  :version "0.2.0"
   :description "middleware-protocol adapter for Clack apps: clack-request over the Clack env, clack-handler, clack-app, Clack streaming responses"
   :author "egao1980"
   :license "MIT"
-  :depends-on ((:version "middleware-protocol" "0.3.0"))
+  :depends-on ((:version "middleware-protocol" "0.4.0"))
   :pathname "src"
   :serial t
   :components ((:file "package")
@@ -19,7 +19,8 @@
                (:file "support")
                (:file "clack-test")
                (:file "response-test")
-               (:file "request-test"))
+               (:file "request-test")
+               (:file "error-test"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))

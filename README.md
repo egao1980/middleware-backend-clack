@@ -7,6 +7,7 @@ Clack adapter for [middleware-protocol](https://github.com/egao1980/middleware-p
 - `env-request`: the request stored in an env, for apps inside a `clack-handler`.
 - `clack-app`: a Clack app that runs a handler on a fresh `clack-request` per call.
 - `map-response` on `function`: Clack streaming responses.
+- `map-response-errors` on `function` (0.2.0, middleware-protocol 0.4.0): an `error-handler` maps a streaming body that fails before its head is sent. After the head, the error goes on to the server.
 
 Package `middleware-backend-clack`, nickname `stack-middleware-clack`. The file header of `src/clack.lisp` is the specification.
 
