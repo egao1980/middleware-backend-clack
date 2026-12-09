@@ -1,7 +1,7 @@
 (defsystem "middleware-backend-clack"
   :version "0.2.0"
   :description "middleware-protocol adapter for Clack apps: clack-request over the Clack env, clack-handler, clack-app, Clack streaming responses"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "middleware-protocol" "0.4.0"))
   :pathname "src"
